@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn audio(Bytes) -> Result[Audio, String]
+
 pub fn parse_srt(String) -> Result[Array[Cue], String]
 
 pub fn project(Array[Cue], Array[Span]) -> Result[Report, String]
@@ -14,10 +16,28 @@ pub fn project(Array[Cue], Array[Span]) -> Result[Report, String]
 
 // Types and methods
 #derive(Eq, @json.ToJson)
+pub struct Anchor {
+  source_sample : Int32
+  output_sample : Int32
+  score : Int32
+}
+
+type Audio
+pub fn Audio::duration_ms(Self) -> Int32
+pub fn Audio::index(Self) -> SourceIndex
+
+#derive(Eq, @json.ToJson)
 pub(all) struct Cue {
   start_ms : Int32
   end_ms : Int32
   text : String
+}
+
+#derive(Eq, @json.ToJson)
+pub struct Evidence {
+  anchors : Array[Anchor]
+  ambiguous : Int32
+  probes : Int32
 }
 
 #derive(Eq, @json.ToJson)
@@ -34,6 +54,9 @@ pub struct Report {
   unplaced : Array[Int32]
 }
 pub fn Report::srt(Self, include_trimmed? : Bool) -> String
+
+type SourceIndex
+pub fn SourceIndex::evidence(Self, Audio) -> Evidence
 
 #derive(Eq, @json.ToJson)
 pub(all) struct Span {
