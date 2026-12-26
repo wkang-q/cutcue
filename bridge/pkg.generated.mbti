@@ -4,6 +4,8 @@ package "wkang-q/cutcue/bridge"
 // Values
 pub fn conform(Bytes, Bytes, String, Bool) -> String
 
+pub fn reconform(String, String, String, String, String, String, String) -> String
+
 pub fn remap(String, String) -> String
 
 // Errors

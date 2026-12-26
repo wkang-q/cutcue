@@ -7,6 +7,7 @@ pub struct EdlInfo {
   drop_frame : Bool
   source_start : String
   record_start : String
+  output_ms : Int32
   video_events : Int32
   selected_events : Int32
   black_events : Int32
@@ -331,6 +332,7 @@ pub fn parse_edl(
       drop_frame: drop,
       source_start: src,
       record_start: rec,
+      output_ms: rate.ms(previous_end - start),
       video_events: events.length(),
       selected_events: selected.length(),
       black_events: black,

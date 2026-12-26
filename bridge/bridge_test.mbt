@@ -23,3 +23,21 @@ test "manual projection and malformed audio responses" {
   assert_true(@bridge.conform(b"", b"", text, true).contains("source:"))
   assert_true(@bridge.conform(b"00", b"", text, true).contains("output:"))
 }
+
+///|
+test "EDL metadata is numeric and time-based, without file or reel names" {
+  let srt = "00:00:00,000 --> 00:00:00,200\n词"
+  let edl =
+    #|001 TAPE11 V C 00:00:00:00 00:00:01:00 01:00:04:00 01:00:05:00
+    #|* FROM CLIP NAME: Private.mov
+  let report = @bridge.reconform(
+    srt, edl, "25", "TAPE11", "Private.mov", "", "01:00:00:00",
+  )
+  assert_true(report.contains("00:00:04,000 --> 00:00:04,200"))
+  assert_true(report.contains("\"edl\""))
+  assert_false(report.contains("TAPE11"))
+  assert_false(report.contains("Private.mov"))
+  assert_true(
+    @bridge.reconform(srt, edl, "", "", "", "", "").contains("\"error\""),
+  )
+}

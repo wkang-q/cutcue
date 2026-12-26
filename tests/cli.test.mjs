@@ -73,3 +73,28 @@ test('replays cannot amplify a short input into gigabytes of subtitle output', (
   assert.match(JSON.parse(remap('\n'.repeat(500000),'[]')).error,/500000 lines/);
   assert.match(JSON.parse(remap(input,' '.repeat(8388609))).error,/timeline exceeds/);
 });
+
+test('EDL mode needs an explicit rate and no audio files', t=>{
+  const dir=sandbox(t);
+  const edl=['--edl','examples/harbor.edl'];
+  const path=join(dir,'export');
+  for(const invalid of [
+    edl, [...edl,'--fps','23.98'], [...edl,'--fps','24','--map',example[1]],
+    [...edl,'--fps','24','--strict'], ['--map',example[1],'--clip','B'],
+    ['--map',example[1],'--fps','24'], [...edl,'--fps','24','--reel','missing'],
+    [...edl,'--fps','24','--clip',''], [...edl,'--fps','24','--source-start','01:00:00:00'],
+  ]){
+    const outcome=run([...invalid,example[2],'--out',path]);
+    assert.equal(outcome.status,1,invalid.join(' '));
+    assert.equal(existsSync(path),false);
+  }
+  const ok=run([...edl,'--fps','24','--clip','Ferry.mov','--reel','BOAT',
+    '--source-start','00:00:00:00','--record-start','01:00:00:00',example[2],'--out',path]);
+  assert.equal(ok.status,0,ok.stderr);
+  assert.match(ok.stdout,/3\/4 video events at 24 fps NDF/);
+  const info=JSON.parse(readFileSync(join(path,'report.json'),'utf8'));
+  assert.deepEqual(info.spans,JSON.parse(readFileSync(example[1],'utf8')));
+  assert.equal(info.edl.output_ms,8500);
+  assert.equal(info.edl.source_start,'00:00:00:00');
+  assert.doesNotMatch(JSON.stringify(info),/BOAT|Ferry.mov/);
+});

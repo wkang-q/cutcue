@@ -9,13 +9,14 @@ if(!text) throw Error('MoonBit JS bridge needs a final named export list');
 const exported = text.split(',').map(x=>x.trim()).filter(Boolean);
 const pairs = exported.map(name=>{
   const [local, pub=local]=name.split(/\s+as\s+/);
-  if(!/^[a-zA-Z_$][\w$]*$/.test(local) || !['conform','remap'].includes(pub)) throw Error('Unexpected export '+name);
+  if(!/^[a-zA-Z_$][\w$]*$/.test(local) || !['conform','remap','reconform'].includes(pub)) throw Error('Unexpected export '+name);
   return pub+':'+local;
 });
-if(pairs.length!==2) throw Error('Expected conform and remap');
+if(new Set(pairs.map(x=>x.split(':')[0])).size!==3) throw Error('Expected conform, remap and reconform');
 const engine = 'const api = (()=>{\n'+compiled.replace(exportLine,'')+'\nreturn {'+pairs.join(',')+'};\n})();\n'+
   local('audio.mjs')+'\n'+local('worker.js');
 const app = '(()=>{\n"use strict";\nconst DEMO_SRT='+JSON.stringify(utf('examples/source.srt'))+
+  ';\nconst DEMO_EDL='+JSON.stringify(utf('examples/harbor.edl'))+
   ';\n'+local('audio.mjs')+'\n'+local('review.mjs')+'\n'+utf('web/app.js')+'\n})();';
 for(const [name,script] of Object.entries({engine,app})){
   if(/<\/script/i.test(script)) throw Error('Unexpected end tag in '+name);

@@ -5,7 +5,12 @@ fn problem(message : String) -> String {
 }
 
 ///|
-fn render(text : String, spans : Array[@cc.Span], match_info : Json) -> String {
+fn render(
+  text : String,
+  spans : Array[@cc.Span],
+  match_info : Json,
+  edl~ : @cc.EdlInfo? = None,
+) -> String {
   let cues = match @cc.parse_srt(text) {
     Err(e) => return problem(e)
     Ok(c) => c
@@ -23,6 +28,9 @@ fn render(text : String, spans : Array[@cc.Span], match_info : Json) -> String {
     "unplaced": @json.to_json(report.unplaced),
     "srt": report.srt(),
     "draft": report.srt(include_trimmed=true),
+  }
+  if edl is Some(info) && result is Object(fields) {
+    fields["edl"] = @json.to_json(info)
   }
   result.stringify()
 }
@@ -73,4 +81,23 @@ pub fn remap(text : String, timeline : String) -> String {
     spans.push({ source_ms, output_ms, length_ms, })
   }
   render(text, spans, Json::null())
+}
+
+///|
+/// Retime one source directly from a CMX cut list without decoding audio.
+/// Empty selectors and origins use the library defaults.
+#export_name("reconform")
+pub fn reconform(
+  text : String,
+  edl : String,
+  fps : String,
+  reel : String,
+  clip : String,
+  source_start : String,
+  record_start : String,
+) -> String {
+  match @cc.parse_edl(edl, fps~, reel~, clip~, source_start~, record_start~) {
+    Err(message) => problem(message)
+    Ok(cuts) => render(text, cuts.spans, Json::null(), edl=Some(cuts.info))
+  }
 }
