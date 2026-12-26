@@ -11,19 +11,20 @@
   <div class="shell top">
     <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36" width="33" height="33"><rect x="2" y="2" width="32" height="32" rx="9" fill="#112e31"/>
       <path d="M8 13h12m3 0h5M8 23h6m4 0h10" stroke="#97f3c5" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M22 7l-8 22" stroke="white" stroke-width="1.5"/></svg>CutCue<span class="v">0.1.0</span></div>
+      <path d="M22 7l-8 22" stroke="white" stroke-width="1.5"/></svg>CutCue<span class="v">0.2.0</span></div>
     <div class="toolbar"><span class="privacy" data-i="offline">全程本地处理</span><button class="bare" id="lang" type="button">English</button></div>
   </div>
 </header>
 <main class="shell">
   <section class="intro">
     <div><h1 data-i="title">剪完片，重新对齐字幕。</h1>
-      <p data-i="explain">用原声找回被挪动、删减或重复的片段，再逐句检查。</p></div>
+      <p data-i="explain">用原声或剪辑清单找回挪动、删减或重复的片段，再逐句检查。</p></div>
     <button class="demo" id="demo"><span aria-hidden="true">▶</span> <span data-i="demo">运行内置示例</span></button>
   </section>
   <section class="card intake" id="intake">
     <div class="tabs">
       <button id="byAudio" aria-pressed="true" data-i="byaudio">按音轨匹配</button>
+      <button id="byEdl" aria-pressed="false" data-i="byedl">导入 EDL</button>
       <button id="byMap" aria-pressed="false" data-i="bymap">用剪辑时间表</button>
       <button class="bare" id="reset" data-i="reset">清空</button>
     </div>
@@ -40,6 +41,12 @@
         <span class="filename" id="editedName"></span>
         <span class="pick" aria-hidden="true">＋</span>
       </label>
+      <label class="slot" id="edlField" hidden>
+        <input type="file" id="edl" accept=".edl,.txt,text/plain">
+        <span class="step">01</span><span class="slot-title" data-i="cuts">剪辑清单 · CMX 3600</span>
+        <span class="filename" id="edlName"></span>
+        <span class="pick" aria-hidden="true">＋</span>
+      </label>
       <label class="slot" id="mappingField" hidden>
         <input type="file" id="mapping" accept=".json,application/json">
         <span class="step">01</span><span class="slot-title" data-i="spans">时间表 JSON</span>
@@ -52,6 +59,25 @@
         <span class="filename" id="subsName"></span>
         <span class="pick" aria-hidden="true">＋</span>
       </label>
+    </div>
+    <div id="edlOptions" hidden>
+      <label class="edl-rate"><span data-i="rate">时间线帧率</span>
+        <select id="fps" required>
+          <option value="" data-i="pickRate">选择帧率</option>
+          <option>23.976</option><option>24</option><option>25</option><option>29.97</option>
+          <option>30</option><option>50</option><option>59.94</option><option>60</option>
+        </select>
+      </label>
+      <details id="origins">
+        <summary data-i="origins">指定源素材和起始时间码（可选）</summary>
+        <div class="edl-fields">
+          <label><span data-i="reel">卷号</span><input type="text" id="reel" maxlength="32768" autocomplete="off" spellcheck="false"></label>
+          <label><span data-i="clip">素材名称</span><input type="text" id="clip" maxlength="32768" autocomplete="off" spellcheck="false"></label>
+          <label><span data-i="srcZero">原片零点</span><input type="text" id="sourceStart" maxlength="11" placeholder="00:00:00:00" autocomplete="off" spellcheck="false"></label>
+          <label><span data-i="recZero">成片零点</span><input type="text" id="recordStart" maxlength="11" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <p class="hint" data-i="selectionHelp"></p>
+      </details>
     </div>
     <div class="actions">
       <div><label class="hint opt" id="pauseOpt"><input id="pause" type="checkbox" checked><span data-i="pauses">接续同一片段内不超过 1 秒的静音</span></label>
@@ -89,7 +115,7 @@
   </section>
   <details id="how">
     <summary data-i="help">适用范围和使用提示</summary>
-    <ul><li data-i="help1"></li><li data-i="help2"></li><li data-i="help3"></li><li data-i="help4"></li></ul>
+    <ul><li data-i="help1"></li><li data-i="help2"></li><li data-i="help3"></li><li data-i="helpEdl"></li><li data-i="help4"></li></ul>
     <code>[{"source_ms":8000,"output_ms":0,"length_ms":2000}]</code>
     <p data-i="help5"></p>
   </details>

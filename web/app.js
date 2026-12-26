@@ -2,8 +2,22 @@
 const phrases = {
   offline:['全程本地处理','Runs locally'],
   title:['剪完片，重新对齐字幕。','Retain your captions through a recut.'],
-  explain:['用原声找回被挪动、删减或重复的片段，再逐句检查。','Find moved, cut or repeated sections by sound, then check each line.'],
+  explain:['用原声或剪辑清单找回挪动、删减或重复的片段，再逐句检查。','Find moved, cut or repeated sections by sound or edit list, then check each line.'],
   demo:['运行内置示例','Try the demo'], byaudio:['按音轨匹配','Match audio'], bymap:['用剪辑时间表','Use edit map'],
+  byedl:['导入 EDL','Import EDL'], cuts:['剪辑清单 · CMX 3600','Cut list · CMX 3600'],
+  edlPick:['拖放或选择 UTF-8 的 .edl','Drop or choose a UTF-8 .edl'],
+  edlLimit:['仅支持单条视频轨道的等速硬切。有多个素材时，请展开上方选项，指定本份字幕对应的素材。','One video track, hard cuts at normal speed. Use the options above to select a source if the edit contains several.'],
+  helpEdl:['EDL 模式无须音频。请选择真实帧率。跳帧计时由 FCM 标头决定，无标头时以视频事件的分号识别。素材为同一帧率，出点不包含在内。若多个文件共用同一卷号且缺少名称，请先拆分清单。','EDL mode needs no audio. Choose the actual frame rate. FCM selects drop-frame numbering, otherwise a semicolon in the video events indicates it. Use one frame rate and exclusive out points. Split lists that reuse a reel for several unnamed files.'],
+  rate:['时间线帧率','Timeline fps'], pickRate:['选择帧率','Choose a rate'],
+  needRate:['请先按剪辑工程设置选择时间线帧率。','Select the timeline frame rate from your project settings.'],
+  origins:['指定源素材和起始时间码（可选）','Source selection and timecode origins (optional)'],
+  reel:['卷号 · Reel','Reel'], clip:['素材名称 · Clip','Clip name'],
+  srcZero:['原片零点','Source zero'],recZero:['成片零点','Record zero'],
+  firstCut:['首个视频事件','First video event'],
+  selectionHelp:['卷号和素材名称需完全匹配。名称取自 FROM CLIP NAME，缺失时取 SOURCE FILE。零点分别对应原字幕和成片的 0 秒，格式为 HH:MM:SS:FF。','Match the reel and clip name exactly. The name comes from FROM CLIP NAME or, if absent, SOURCE FILE. Enter the timecodes for zero seconds in the source SRT and output as HH:MM:SS:FF.'],
+  events:['个视频事件','video events'],blacks:['留黑','Black'], audioIgnored:['忽略音频事件','Audio events ignored'],
+  demoEdl:['运行 EDL 示例','Try an EDL'],demoCuts:['码头 · 24 fps · 示例','Harbor · 24 fps · demo'],
+  edlDone:['示例选中了 3 个视频片段，中间留黑 1 秒。第 4 句出现两次，第 2 句需要检查。','The demo maps 3 clips around 1 second of black. Line 4 plays twice and line 2 needs review.'],
   reset:['清空','Clear'], src:['原片音频','Source audio'], dst:['剪辑版音频','Edited audio'],
   spans:['时间表 JSON','Edit map · JSON'], srt:['原片字幕','Source captions'],
   pauses:['接续同一片段内不超过 1 秒的静音','Bridge pauses of up to 1 s within the same passage'],
@@ -30,13 +44,13 @@ const phrases = {
   decodeFail:['解码失败，请先转为 WAV 或 MP3。','Cannot decode this file. Try WAV or MP3.'],
   interrupted:['已取消。','Cancelled.'], waiting:['正在对齐字幕…','Aligning captions…'], decoding:['正在解码…','Decoding…'],
   fail:['处理失败','Processing failed'], unsupported:['浏览器无法启动本地计算，请用新版桌面浏览器直接打开下载的 HTML。','Cannot start local processing. Open the downloaded HTML directly in a current desktop browser.'],
-  none:['没有定位到字幕。请核对两段音频和字幕，或导入时间表。','No captions aligned. Check your inputs or supply an edit map.'],
+  none:['没有定位到字幕。请核对原片、成片、时间码和字幕。','No captions aligned. Check your inputs or supply an edit map.'],
   demoDone:['示例已运行。声音是合成的风噪，字幕是区间标记。第 4 行被重用，第 2 行只保留了一部分，第 3 行没有定位到。','Demo uses synthetic wind noise. Labels mark time intervals. Line 4 is replayed, line 2 is trimmed, and line 3 is unplaced.'],
   demoTrack:['示例风噪','Demo wind noise'], demoSrt:['示例字幕','Demo captions'],
   whole:['完整','Whole'], partial:['截断','Partial'], all:['成片','Output'], missing:['未定位','Unplaced'],
   noRows:['这里没有符合条件的字幕。','No matching captions.'], search:['查找原字幕文字','Search original text'],
   missingHint:['这些原片字幕与任何已知片段都不相交，可能已删除，也可能漏配。','No known span intersects these source lines. They may have been removed or missed.'],
-  reviewHint:['截断行保留了原句，请试听后改写并勾选。只导出勾选的行，原始草稿保留全部已定位行。','Partial rows keep the entire sentence. Listen, edit and select. The unedited draft includes every placed row.'],
+  reviewHint:['截断行保留了原句，请对照成片改写并勾选。只导出勾选的行，原始草稿保留全部已定位行。','Partial rows keep the entire sentence. Check against the edit and select. The unedited draft includes every placed row.'],
   selection:['勾选导出','Include in export'], jump:['试听','Play from'], orig:['原片','Source'], span:['片段','Clip'],
   selected:['已勾选','Selected'], invalid:['请检查这一行的空行或误粘贴的时间码','Remove blank lines or extra timestamps from row'],
   ratio:['匹配时长','Mapped duration'], inferred:['推断静音','Inferred pauses'], manual:['手动时间表','Manual map'],
@@ -46,7 +60,18 @@ const phrases = {
   tooLong:['修改后的字幕文本过大，请分段处理。','Edited text is too long. Split the timeline.']
 };
 const $ = id => document.getElementById(id);
-const ids = ['original','edited','mapping','subs'];
+const ids = ['original','edited','mapping','edl','subs'];
+const options = ['fps','reel','clip','sourceStart','recordStart'];
+const previous = new Map();
+function resetOptions(sample=false){
+  for(const id of options){
+    const value=sample && id==='fps'?'24':'';
+    $(id).value=value;
+    previous.set(id,value);
+  }
+  $('origins').open=false;
+}
+resetOptions();
 const inputs = new Map(), choices = new Map();
 const getLang = () => (navigator.language || 'en').toLowerCase().startsWith('zh') ? 0 : 1;
 let lang=getLang(), mode='audio', filter='all', page=0, dirty=false, demoMode=false, report=null;
@@ -69,19 +94,24 @@ function refresh() {
   $('find').placeholder=t('search');
   $('find').setAttribute('aria-label',t('search'));
   $('exportMap').textContent=t('saveMap');
-  $('limit').textContent=t(mode==='audio'?'audioLimit':'mapLimit');
+  $('limit').textContent=t(mode+'Limit');
+  $('byEdl').setAttribute('aria-pressed',mode==='edl');
+  $('edlField').hidden=$('edlOptions').hidden=mode!=='edl';
+  $('recordStart').placeholder=t('firstCut');
+  $('demo').querySelector('[data-i]').textContent=t(mode==='edl'?'demoEdl':'demo');
+  for(const id of options) $(id).disabled=busy || (demoMode && mode==='edl');
   $('byMap').setAttribute('aria-pressed',mode==='map');
   $('byAudio').setAttribute('aria-pressed',mode==='audio');
-  $('subnum').textContent = mode==='map'?'02':'03';
-  $('originalField').hidden=$('editedField').hidden=$('pauseOpt').hidden=mode==='map';
+  $('subnum').textContent = mode==='audio'?'03':'02';
+  $('originalField').hidden=$('editedField').hidden=$('pauseOpt').hidden=mode!=='audio';
   $('mappingField').hidden=mode!=='map';
   $('run').disabled=busy;
   $('stop').hidden=!busy;
   for (const id of ids) {
     const file=inputs.get(id);
-    const isDemo=demoMode && id!=='mapping';
-    const label=isDemo ? (id==='subs'?t('demoSrt'):t('demoTrack')) :
-      file?.name || t(id==='subs'?'subsPick':id==='mapping'?'jsonPick':'audioPick');
+    const isDemo=demoMode && (id==='subs' || (mode==='edl'?id==='edl':id==='original'||id==='edited'));
+    const label=isDemo ? t(id==='subs'?'demoSrt':id==='edl'?'demoCuts':'demoTrack') :
+      file?.name || t(id==='subs'?'subsPick':id==='mapping'?'jsonPick':id==='edl'?'edlPick':'audioPick');
     const field=$(id+'Field');
     field.classList.toggle('filled',!!file||isDemo);
     $(id+'Name').textContent=label;
@@ -100,6 +130,7 @@ function clearResults(){
     URL.revokeObjectURL(playbackUrl);
     playbackUrl=null;
   }
+  if(demoMode && mode==='edl') resetOptions();
   report=null; dirty=false; demoMode=false; choices.clear();
   $('find').value=''; filter='all';page=0;
   $('result').hidden=true;$('list').replaceChildren();
@@ -109,6 +140,7 @@ function clearResults(){
 function replace(id,f) {
   $(id).value='';
   if (!f || !discard()) return;
+  if(id==='edl' && inputs.has('edl')) resetOptions();
   clearResults(); inputs.set(id,f); refresh();
 }
 for (const id of ids) {
@@ -127,18 +159,24 @@ function changeMode(next){
   if(mode===next || !discard()) return;
   clearResults();mode=next;refresh();
 }
+$('byEdl').onclick=()=>changeMode('edl');
+for(const id of options) $(id).oninput=()=>{
+  if(!discard()){ $(id).value=previous.get(id); return; }
+  previous.set(id,$(id).value);
+  if(report || $('status').textContent) {clearResults();refresh();}
+};
 $('byMap').onclick=()=>changeMode('map');
 $('byAudio').onclick=()=>changeMode('audio');
 $('lang').onclick=()=>{
   lang=1-lang;
-  if(demoMode && report?.rows.length) inform(t('demoDone'));
+  if(demoMode && report?.rows.length) inform(t(report.edl?'edlDone':'demoDone'));
   else if(!busy && report && !report.rows.length) inform(t('none'),'error');
   else if(!busy) inform();
   refresh();
 };
 $('reset').onclick=()=>{
   if(!discard()) return;
-  clearResults();inputs.clear();$('pause').checked=true;refresh();
+  clearResults();inputs.clear();resetOptions();$('pause').checked=true;refresh();
 };
 $('stop').onclick=()=>{clearResults();refresh();inform(t('interrupted'));};
 $('pause').onchange=()=>{
@@ -170,11 +208,17 @@ function failRun(err){
 }
 async function run(demo){
   if(!demo && demoMode) demo=true;
-  const required=mode==='audio'?['original','edited','subs']:['mapping','subs'];
+  const required=mode==='audio'?['original','edited','subs']:[mode==='edl'?'edl':'mapping','subs'];
   if(!demo && required.some(id=>!inputs.has(id)))return inform(t('need'),'error');
+  if(!demo && mode==='edl' && !$('fps').value){
+    $('fps').focus();return inform(t('needRate'),'error');
+  }
   if(!discard()) return;
   clearResults();
-  if(demo){mode='audio';inputs.clear();}
+  if(demo){
+    if(mode!=='edl')mode='audio';
+    inputs.clear();resetOptions(mode==='edl');
+  }
   busy=true; demoMode=demo;
   const ticket=serial;
   refresh();
@@ -182,7 +226,10 @@ async function run(demo){
   try {
     const data={srt:demo?DEMO_SRT:await readText(inputs.get('subs')),bridge:$('pause').checked};
     if(ticket!==serial) return;
-    if(demo) {
+    if(mode==='edl') {
+      data.edl=demo?DEMO_EDL:await readText(inputs.get('edl'));
+      for(const id of options) data[id]=$(id).value.trim();
+    } else if(demo) {
       data.samples=demoAudio();
       playback=new Blob([wavBytes(data.samples[1])],{type:'audio/wav'});
     } else if (mode==='map'){
@@ -213,7 +260,7 @@ async function run(demo){
       $('playerRow').hidden=!playback;
       $('result').hidden=false;
       if(!report.rows.length) inform(t('none'),'error');
-      else inform(demo?t('demoDone'):'');
+      else inform(demo?t(report.edl?'edlDone':'demoDone'):'');
       refresh();
       if($('result').getBoundingClientRect().top>window.innerHeight*.66) $('result').scrollIntoView({block:'start'});
     };
@@ -227,11 +274,16 @@ $('run').onclick=()=>run(false);
 function summary(){
   const a=report.alignment,spans=report.spans;
   const last=spans.at(-1);
-  const end=a?.output_ms ?? (last ? last.output_ms+last.length_ms : 0);
+  const end=a?.output_ms ?? report.edl?.output_ms ?? (last ? last.output_ms+last.length_ms : 0);
   $('end').textContent=time(end);
   $('coverage').textContent=a ? t('ratio')+' '+seconds(a.matched_ms)+' / '+seconds(end)+' · '+spans.length+' '+t('count') :
     t('manual')+' · '+spans.length+' '+t('count');
   $('gaps').textContent=a?t('gaps')+' '+seconds(end-a.matched_ms)+' · '+t('inferred')+' '+seconds(a.bridged_ms):'';
+  if(report.edl){
+    const e=report.edl;
+    $('coverage').textContent='EDL · '+e.fps+' fps '+(e.drop_frame?'DF':'NDF')+' · '+e.selected_events+' / '+e.video_events+' '+t('events');
+    $('gaps').textContent=t('recZero')+' '+e.record_start+' · '+t('blacks')+' '+e.black_events+' · '+t('audioIgnored')+' '+e.audio_events;
+  }
   const canvas=$('strip'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
   ctx.fillStyle='#224248';ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#48696c';ctx.lineWidth=1.6;
