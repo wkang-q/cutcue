@@ -64,3 +64,12 @@ test('a damaged map is not silently truncated or rounded', () => {
     assert.ok(r.error, String(n));
   }
 });
+
+test('replays cannot amplify a short input into gigabytes of subtitle output', () => {
+  const input = '00:00:00,000 --> 00:00:00,001\n' + 'b'.repeat(16384);
+  const spans = Array.from({length:513}, (_, output_ms) =>
+    ({ source_ms:0, output_ms, length_ms:1 }));
+  assert.match(JSON.parse(remap(input,JSON.stringify(spans))).error,/output is too large/);
+  assert.match(JSON.parse(remap('\n'.repeat(500000),'[]')).error,/500000 lines/);
+  assert.match(JSON.parse(remap(input,' '.repeat(8388609))).error,/timeline exceeds/);
+});

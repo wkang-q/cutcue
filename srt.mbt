@@ -47,7 +47,13 @@ pub fn parse_srt(text : String) -> Result[Array[Cue], String] {
   let doc = text
     .replace_all(old="\r\n", new="\n")
     .replace_all(old="\r", new="\n")
-  let lines = doc.trim_start(chars="\uFEFF").split("\n").to_array()
+  let lines : Array[StringView] = []
+  for line in doc.trim_start(chars="\uFEFF").split("\n") {
+    if lines.length() >= 500000 {
+      return Err("SRT exceeds 500000 lines")
+    }
+    lines.push(line)
+  }
   let cues : Array[Cue] = []
   let mut at = 0
   while at < lines.length() {

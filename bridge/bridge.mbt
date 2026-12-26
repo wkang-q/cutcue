@@ -53,6 +53,9 @@ pub fn conform(
 /// Reapply an edited timeline without decoding or re-matching audio.
 #export_name("remap")
 pub fn remap(text : String, timeline : String) -> String {
+  if timeline.length() > 8388608 {
+    return problem("timeline exceeds 8 Mi UTF-16 code units")
+  }
   let data = @json.parse(timeline, reject_duplicate_keys=true) catch {
     _ => return problem("expected a JSON array of spans")
   }

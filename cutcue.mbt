@@ -91,6 +91,9 @@ pub fn project(
   let used = FixedArray::make(cues.length(), false)
   let rows : Array[Placement] = []
   let mut scans = 0
+  // A single long cue may be replayed thousands of times. Bound the text
+  // in the expanded report as well as the number of placements.
+  let mut remaining = 8388608
   for k, s in spans {
     let mut lo = 0
     let mut hi = order.length()
@@ -111,7 +114,7 @@ pub fn project(
         break
       }
       scans += 1
-      if scans > 10000000 || rows.length() >= 200000 {
+      if scans > 10000000 {
         return Err("timeline is too complex; split at an edit boundary")
       }
       let a = c.start_ms.max(s.source_ms)
@@ -119,6 +122,10 @@ pub fn project(
       if a >= b {
         continue
       }
+      if rows.length() >= 200000 || c.text.length() > remaining {
+        return Err("caption output is too large; split at an edit boundary")
+      }
+      remaining -= c.text.length()
       used[i] = true
       rows.push({
         cue: { start_ms: a + shift, end_ms: b + shift, text: c.text, },
