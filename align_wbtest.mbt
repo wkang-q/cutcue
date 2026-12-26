@@ -88,3 +88,36 @@ test "speech-sized pauses are traceable, long silences are withheld" {
   assert_eq(r.gaps[0].end_ms, 5500)
   assert_eq(r.matched_ms, 7500)
 }
+
+///|
+test "infer one weak correlated block, withhold an uncorrelated or loud one" {
+  // Orthogonal sign patterns yield 0.707 correlation after mixing.
+  let x = FixedArray::makei(20000, i => if i % 2 == 0 { 64 } else { -64 })
+  let z = FixedArray::makei(20000, i => if i % 4 < 2 { 64 } else { -64 })
+  let source = Audio::{ pcm: pack(x), }
+  for factor in [0, 1, 2] {
+    let y = FixedArray::makei(20000, i => x[i] * factor + z[i])
+    let edited = Audio::{ pcm: pack(y), }
+    let offsets = FixedArray::make(500, 0)
+    offsets[201] = UNSEEN
+    let filled = bridge(source, edited, offsets)
+    if factor == 1 {
+      assert_eq(filled.length(), 1)
+      assert_eq(filled[0].start_ms, 2010)
+      assert_eq(filled[0].end_ms, 2020)
+    } else {
+      assert_eq(filled.length(), 0)
+    }
+  }
+}
+
+///|
+test "do not average a brief sound away inside a long pause" {
+  let x = FixedArray::make(20000, 0)
+  let source = Audio::{ pcm: pack(x), }
+  x.fill(250, start=8500, end=8540)
+  let edited = Audio::{ pcm: pack(x), }
+  let offsets = FixedArray::make(500, 0)
+  offsets.fill(UNSEEN, start=200, end=300)
+  assert_eq(bridge(source, edited, offsets).length(), 0)
+}

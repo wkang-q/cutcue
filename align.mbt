@@ -94,12 +94,43 @@ fn quiet(track : Audio, start : Int32, stop : Int32) -> Bool {
   if start < 0 || stop > track.samples() {
     return false
   }
+  // Test each block. Averaging a whole second can hide a short insert.
+  for pos = start; pos < stop; pos = pos + BLOCK {
+    let end = (pos + BLOCK).min(stop)
+    if rms_squared(track, pos, end) > 2304.0 {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn rms_squared(track : Audio, start : Int32, stop : Int32) -> Double {
   let mut energy = 0.0
   for k in start..<stop {
     let x = track.value(k).to_double()
     energy += x * x
   }
-  energy <= 2304.0 * (stop - start).to_double()
+  energy / (stop - start).to_double()
+}
+
+///|
+/// A lossy codec can perturb a single low-level breath enough to split a
+/// sentence. Require similar waveforms inside the missed block itself.
+/// The caller also checks equal lags on either side and records inference.
+fn weak_breath(
+  source : Audio,
+  output : Audio,
+  l : Int32,
+  r : Int32,
+  d : Int32,
+) -> Bool {
+  r - l == BLOCK &&
+  l + d >= 0 &&
+  r + d <= source.samples() &&
+  rms_squared(output, l, r) <= 9216.0 &&
+  rms_squared(source, l + d, r + d) <= 9216.0 &&
+  correlate(source, l + d, output, l, BLOCK, 1) >= 0.60
 }
 
 ///|
@@ -129,7 +160,8 @@ fn bridge(
     }
     let l = first * BLOCK
     let r = i * BLOCK
-    if quiet(output, l, r) && quiet(source, l + d, r + d) {
+    if (quiet(output, l, r) && quiet(source, l + d, r + d)) ||
+      weak_breath(source, output, l, r, d) {
       offsets.fill(d, start=first, end=i)
       bridged.push(Gap::{ start_ms: l / SPM, end_ms: r / SPM, })
     }
