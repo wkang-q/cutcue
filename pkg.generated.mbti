@@ -8,6 +8,8 @@ import {
 // Values
 pub fn audio(Bytes) -> Result[Audio, String]
 
+pub fn parse_edl(String, fps~ : String, reel? : String, clip? : String, source_start? : String, record_start? : String) -> Result[EditList, String]
+
 pub fn parse_srt(String) -> Result[Array[Cue], String]
 
 pub fn project(Array[Cue], Array[Span]) -> Result[Report, String]
@@ -43,6 +45,24 @@ pub(all) struct Cue {
   start_ms : Int32
   end_ms : Int32
   text : String
+}
+
+#derive(Eq, @json.ToJson)
+pub struct EditList {
+  spans : Array[Span]
+  info : EdlInfo
+}
+
+#derive(Eq, @json.ToJson)
+pub struct EdlInfo {
+  fps : String
+  drop_frame : Bool
+  source_start : String
+  record_start : String
+  video_events : Int32
+  selected_events : Int32
+  black_events : Int32
+  audio_events : Int32
 }
 
 #derive(Eq, @json.ToJson)

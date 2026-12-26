@@ -1,0 +1,13 @@
+TITLE: Harbor
+FCM: NON-DROP FRAME
+
+001  BOAT    V     C        00:00:08:00 00:00:10:00 01:00:00:00 01:00:02:00
+* FROM CLIP NAME: Ferry.mov
+
+002  BL      V     C        00:00:00:00 00:00:01:00 01:00:02:00 01:00:03:00
+
+003  BOAT    V     C        00:00:00:00 00:00:03:12 01:00:03:00 01:00:06:12
+* FROM CLIP NAME: Ferry.mov
+
+004  BOAT    V     C        00:00:08:00 00:00:10:00 01:00:06:12 01:00:08:12
+* FROM CLIP NAME: Ferry.mov
