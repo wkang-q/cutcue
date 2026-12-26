@@ -43,5 +43,10 @@ jobs:
         run: |
           moon test --target wasm --release
           moon test --target native --release
+      - name: Open the release file in offline Chrome
+        if: runner.os == 'Linux'
+        run: |
+          npm ci --prefix tests/offline --no-audit --no-fund --ignore-scripts
+          node tests/offline/smoke.mjs
       - name: Inspect published file set
         run: moon package --list

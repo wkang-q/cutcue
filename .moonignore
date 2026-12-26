@@ -5,3 +5,4 @@ coverage/
 *.raw
 *.wav
 *.m4a
+tests/offline/
