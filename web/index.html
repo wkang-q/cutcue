@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>CutCue · 剪辑后字幕重排</title>
+<style>/*STYLE*/</style></head>
+<body>
+<header class="nav">
+  <div class="shell top">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36" width="33" height="33"><rect x="2" y="2" width="32" height="32" rx="9" fill="#112e31"/>
+      <path d="M8 13h12m3 0h5M8 23h6m4 0h10" stroke="#97f3c5" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M22 7l-8 22" stroke="white" stroke-width="1.5"/></svg>CutCue<span class="v">0.1.0</span></div>
+    <div class="toolbar"><span class="privacy" data-i="offline">全程本地处理</span><button class="bare" id="lang" type="button">English</button></div>
+  </div>
+</header>
+<main class="shell">
+  <section class="intro">
+    <div><h1 data-i="title">剪完片，重新对齐字幕。</h1>
+      <p data-i="explain">用原声找回被挪动、删减或重复的片段，再逐句检查。</p></div>
+    <button class="demo" id="demo"><span aria-hidden="true">▶</span> <span data-i="demo">运行内置示例</span></button>
+  </section>
+  <section class="card intake" id="intake">
+    <div class="tabs">
+      <button id="byAudio" aria-pressed="true" data-i="byaudio">按音轨匹配</button>
+      <button id="byMap" aria-pressed="false" data-i="bymap">用剪辑时间表</button>
+      <button class="bare" id="reset" data-i="reset">清空</button>
+    </div>
+    <div class="files">
+      <label class="slot" id="originalField">
+        <input type="file" id="original" accept="audio/*,video/*,.m4a,.wav,.mp3,.flac,.mp4,.mov,.ogg,.webm">
+        <span class="step">01</span><span class="slot-title" data-i="src">原片音频</span>
+        <span class="filename" id="originalName"></span>
+        <span class="pick" aria-hidden="true">＋</span>
+      </label>
+      <label class="slot" id="editedField">
+        <input type="file" id="edited" accept="audio/*,video/*,.m4a,.wav,.mp3,.flac,.mp4,.mov,.ogg,.webm">
+        <span class="step">02</span><span class="slot-title" data-i="dst">剪辑版音频</span>
+        <span class="filename" id="editedName"></span>
+        <span class="pick" aria-hidden="true">＋</span>
+      </label>
+      <label class="slot" id="mappingField" hidden>
+        <input type="file" id="mapping" accept=".json,application/json">
+        <span class="step">01</span><span class="slot-title" data-i="spans">时间表 JSON</span>
+        <span class="filename" id="mappingName"></span>
+        <span class="pick" aria-hidden="true">＋</span>
+      </label>
+      <label class="slot" id="subsField">
+        <input type="file" id="subs" accept=".srt,application/x-subrip,text/plain">
+        <span class="step" id="subnum">03</span><span class="slot-title" data-i="srt">原片字幕</span>
+        <span class="filename" id="subsName"></span>
+        <span class="pick" aria-hidden="true">＋</span>
+      </label>
+    </div>
+    <div class="actions">
+      <div><label class="hint opt" id="pauseOpt"><input id="pause" type="checkbox" checked><span data-i="pauses">接续同一片段内不超过 1 秒的静音</span></label>
+      <p class="hint" id="limit"></p></div>
+      <div class="toolbar"><button id="stop" class="bare" data-i="cancel" hidden>取消</button><button class="primary" id="run" data-i="run">开始对齐</button></div>
+    </div>
+  </section>
+  <div id="status" role="status" aria-live="polite"></div>
+  <section class="card result" id="result" hidden>
+    <div class="workhead">
+      <h2 data-i="review">检查结果</h2>
+      <div class="toolbar"><button class="mini" id="exportMap">JSON</button><button class="mini" id="exportReport" data-i="report">原始报告</button></div>
+    </div>
+    <div class="timeline">
+      <div class="lineinfo"><span id="coverage"></span><small id="gaps"></small></div>
+      <canvas id="strip" width="1060" height="54" aria-hidden="true"></canvas>
+      <div class="lineinfo ticks"><span>0:00</span><span data-i="key">同色代表相同原片起点 · 虚线区未匹配</span><span id="end"></span></div>
+    </div>
+    <div class="playback" id="playerRow"><span data-i="listen">剪辑版试听</span><audio id="player" preload="metadata" controls></audio></div>
+    <div class="rowtools">
+      <div class="filters"><button data-filter="all" aria-pressed="true"></button><button data-filter="whole"></button><button data-filter="partial"></button><button data-filter="missing"></button></div>
+      <input type="search" id="find" maxlength="300" autocomplete="off">
+    </div>
+    <div id="guide"></div>
+    <div class="list" id="list"></div>
+    <div class="pager"><button id="prev" class="mini" data-i="prev">上一页</button><span id="page"></span><button id="next" class="mini" data-i="next">下一页</button></div>
+    <div class="downloads">
+      <p id="nSelected"></p>
+      <div class="toolbar">
+        <button class="mini" id="draft" data-i="draft">含截断的原始草稿</button>
+        <button class="primary" id="exportSrt" data-i="save">导出勾选的 SRT</button>
+      </div>
+    </div>
+    <div role="alert" id="warning"></div>
+  </section>
+  <details id="how">
+    <summary data-i="help">适用范围和使用提示</summary>
+    <ul><li data-i="help1"></li><li data-i="help2"></li><li data-i="help3"></li><li data-i="help4"></li></ul>
+    <code>[{"source_ms":8000,"output_ms":0,"length_ms":2000}]</code>
+    <p data-i="help5"></p>
+  </details>
+  <footer><span>CutCue · MIT · MoonBit</span><span data-i="credit">由 OpenAI Codex 协助开发</span></footer>
+</main>
+<noscript>需要启用 JavaScript。 Enable JavaScript to run CutCue.</noscript>
+<script id="engine" type="text/plain">/*ENGINE*/</script>
+<script>/*APP*/</script>
+</body></html>
