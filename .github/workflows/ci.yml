@@ -36,7 +36,9 @@ jobs:
           moon fmt
           git diff --exit-code
       - name: Build and test the library, bindings and CLI
-        run: npm test
+        run: |
+          npm test
+          moon run examples/retime
       - name: Verify additional backends
         run: |
           moon test --target wasm --release

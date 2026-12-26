@@ -1,0 +1,5 @@
+import {
+  "wkang-q/cutcue" @cc,
+}
+
+pkgtype(kind: "executable")
