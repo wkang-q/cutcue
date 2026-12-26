@@ -16,6 +16,17 @@ pub fn project(Array[Cue], Array[Span]) -> Result[Report, String]
 
 // Types and methods
 #derive(Eq, @json.ToJson)
+pub struct Alignment {
+  source_ms : Int32
+  output_ms : Int32
+  evidence : Evidence
+  spans : Array[Span]
+  gaps : Array[Gap]
+  matched_ms : Int32
+  bridged_ms : Int32
+}
+
+#derive(Eq, @json.ToJson)
 pub struct Anchor {
   source_sample : Int32
   output_sample : Int32
@@ -41,6 +52,12 @@ pub struct Evidence {
 }
 
 #derive(Eq, @json.ToJson)
+pub struct Gap {
+  start_ms : Int32
+  end_ms : Int32
+}
+
+#derive(Eq, @json.ToJson)
 pub struct Placement {
   cue : Cue
   source_index : Int32
@@ -56,6 +73,7 @@ pub struct Report {
 pub fn Report::srt(Self, include_trimmed? : Bool) -> String
 
 type SourceIndex
+pub fn SourceIndex::align(Self, Audio, bridge_pauses? : Bool) -> Alignment
 pub fn SourceIndex::evidence(Self, Audio) -> Evidence
 
 #derive(Eq, @json.ToJson)
