@@ -8,7 +8,7 @@ import { demoAudio, wavBytes } from '../../web/audio.mjs';
 
 const browser = await chromium.launch({channel: 'chrome', headless: true});
 try {
-  const context = await browser.newContext({offline: true, acceptDownloads: true});
+  const context = await browser.newContext({locale: 'zh-CN', offline: true, acceptDownloads: true});
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   const failures = [];
@@ -39,6 +39,7 @@ try {
   await page.locator('#list input').check();
   assert.match(await save('#exportSrt'), /赶在第一班…/);
   assert.match(await save('#draft'), /轮渡/);
+  assert.match(await page.locator('#byMap').innerText(), /剪辑时间表/);
   await page.locator('#lang').click();
   assert.match(await page.locator('#byMap').innerText(), /edit map/i);
 
