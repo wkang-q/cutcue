@@ -1,0 +1,45 @@
+name: CutCue checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cutcue-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - name: Check sources and regenerate public API
+        run: |
+          moon version --all
+          moon check --deny-warn
+          moon info
+          moon fmt
+          git diff --exit-code
+      - name: Build and test the library, bindings and CLI
+        run: npm test
+      - name: Verify additional backends
+        run: |
+          moon test --target wasm --release
+          moon test --target native --release
+      - name: Inspect published file set
+        run: moon package --list
