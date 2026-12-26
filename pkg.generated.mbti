@@ -23,6 +23,7 @@ pub struct Alignment {
   spans : Array[Span]
   gaps : Array[Gap]
   matched_ms : Int32
+  pauses : Array[Gap]
   bridged_ms : Int32
 }
 

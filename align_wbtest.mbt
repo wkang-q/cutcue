@@ -71,3 +71,20 @@ test "non-grid offset and last incomplete block stay within both tracks" {
   assert_true(r.matched_ms >= r.output_ms - 10)
   assert_true(r.matched_ms + r.spans[0].source_ms <= r.source_ms)
 }
+
+///|
+test "speech-sized pauses are traceable, long silences are withheld" {
+  let x = noise(36000, 55)
+  x.fill(0, start=4000, end=7200)
+  x.fill(0, start=16000, end=22000)
+  let a = Audio::{ pcm: pack(x), }
+  let r = a.index().align(a)
+  assert_eq(r.bridged_ms, 800)
+  assert_eq(r.pauses.length(), 1)
+  assert_eq(r.pauses[0].start_ms, 1000)
+  assert_eq(r.pauses[0].end_ms, 1800)
+  assert_eq(r.gaps.length(), 1)
+  assert_eq(r.gaps[0].start_ms, 4000)
+  assert_eq(r.gaps[0].end_ms, 5500)
+  assert_eq(r.matched_ms, 7500)
+}

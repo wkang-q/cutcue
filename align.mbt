@@ -17,6 +17,7 @@ pub struct Alignment {
   spans : Array[Span]
   gaps : Array[Gap]
   matched_ms : Int32
+  pauses : Array[Gap]
   bridged_ms : Int32
 }
 
@@ -98,12 +99,16 @@ fn quiet(track : Audio, start : Int32, stop : Int32) -> Bool {
     let x = track.value(k).to_double()
     energy += x * x
   }
-  energy <= 1024.0 * (stop - start).to_double()
+  energy <= 2304.0 * (stop - start).to_double()
 }
 
 ///|
-fn bridge(source : Audio, output : Audio, offsets : FixedArray[Int32]) -> Int32 {
-  let mut bridged = 0
+fn bridge(
+  source : Audio,
+  output : Audio,
+  offsets : FixedArray[Int32],
+) -> Array[Gap] {
+  let bridged = []
   let mut i = 0
   let n = offsets.length()
   while i < n {
@@ -115,7 +120,7 @@ fn bridge(source : Audio, output : Audio, offsets : FixedArray[Int32]) -> Int32 
     while i < n && offsets[i] == UNSEEN {
       i += 1
     }
-    if first == 0 || i == n || i - first > 30 {
+    if first == 0 || i == n || i - first > 100 {
       continue
     }
     let d = offsets[i]
@@ -126,7 +131,7 @@ fn bridge(source : Audio, output : Audio, offsets : FixedArray[Int32]) -> Int32 
     let r = i * BLOCK
     if quiet(output, l, r) && quiet(source, l + d, r + d) {
       offsets.fill(d, start=first, end=i)
-      bridged += (r - l) / SPM
+      bridged.push(Gap::{ start_ms: l / SPM, end_ms: r / SPM, })
     }
   }
   bridged
@@ -181,24 +186,44 @@ pub fn SourceIndex::align(
   let source_ms = self.source.duration_ms()
   let output_ms = output.duration_ms()
   let offsets = assign(self.source, output, evidence.anchors)
-  let bridged_ms = if bridge_pauses {
+  let filled = if bridge_pauses {
     bridge(self.source, output, offsets)
   } else {
-    0
+    []
   }
   let spans = collect_spans(offsets, source_ms, output_ms)
   let mut cursor = 0
   let mut matched_ms = 0
   let gaps = []
+  let mut bridged_ms = 0
+  let mut next = 0
+  let pauses = []
   for s in spans {
     if cursor < s.output_ms {
       gaps.push(Gap::{ start_ms: cursor, end_ms: s.output_ms, })
     }
     cursor = s.output_ms + s.length_ms
     matched_ms += s.length_ms
+    while next < filled.length() && filled[next].end_ms <= cursor {
+      let gap = filled[next]
+      if gap.start_ms >= s.output_ms {
+        pauses.push(gap)
+        bridged_ms += gap.end_ms - gap.start_ms
+      }
+      next += 1
+    }
   }
   if cursor < output_ms {
     gaps.push(Gap::{ start_ms: cursor, end_ms: output_ms, })
   }
-  { source_ms, output_ms, evidence, spans, gaps, matched_ms, bridged_ms, }
+  {
+    source_ms,
+    output_ms,
+    evidence,
+    spans,
+    gaps,
+    pauses,
+    matched_ms,
+    bridged_ms,
+  }
 }
