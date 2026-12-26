@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn parse_srt(String) -> Result[Array[Cue], String]
+
 pub fn project(Array[Cue], Array[Span]) -> Result[Report, String]
 
 // Errors
@@ -31,6 +33,7 @@ pub struct Report {
   rows : Array[Placement]
   unplaced : Array[Int32]
 }
+pub fn Report::srt(Self, include_trimmed? : Bool) -> String
 
 #derive(Eq, @json.ToJson)
 pub(all) struct Span {
