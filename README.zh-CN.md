@@ -38,6 +38,20 @@ CutCue 用原片和成片中相同的声音找回剪辑位置，再把原有 SRT
 
 匹配错了，可以导出并修改 `spans.json`，再选择时间表模式重新导入。
 
+## 从剪辑软件导入 EDL
+
+选择「导入 EDL」，再点「运行 EDL 示例」。这份 [24 帧的码头清单](https://github.com/wkang-q/cutcue/blob/main/examples/harbor.edl)从 01:00:00:00 开始，中间留黑一秒，末尾重用第一个镜头。导出的完整字幕和复核草稿与上面的手工时间表一致。
+
+处理自己的片子时，请导出一条视频轨道的 UTF-8 CMX 3600 清单，保留素材名称。选好 EDL 和原片 SRT，再按工程设置选择**准确的时间线帧率**。这个模式不用上传或选择音频。
+
+- 整份清单使用同一个帧率，支持 23.976、24、25、29.97、30、50、59.94 和 60。三个小数选项按 24000/1001、30000/1001 和 60000/1001 计算。命令行和库也接受这三个分数字符串。
+- 一次只处理一个原片的字幕。混剪时可以指定卷号 `--reel BOAT`、素材名 `--clip "Ferry.mov"` 或同时指定两者。名称精确匹配 `* FROM CLIP NAME:`，没有时再读 `* SOURCE FILE:`。同卷号的多个文件如果都没有名称，工具无法区分，请先拆分清单。
+- 如果原片第一帧的时间码为 10:00:00:00，原字幕从零计时，可指定 `--source-start 10:00:00:00`。默认原片零点是 00:00:00:00。成片零点默认取首个视频事件，哪怕开头是黑场或另一卷。要保留首个事件前的空白，可用 `--record-start 01:00:00:00` 指定更早的序列起点。
+- 29.97 和 59.94 支持跳帧计时。优先读取 FCM 标头，没有标头时以视频事件中统一的分号识别，例如 29.97 跳帧下的 `00:01:00;02`。出点不包含在片段内。每个成片边界都相对同一零点换算，不逐段累加。切点落在非整数毫秒时，原片与成片端取整可能相差 1 毫秒。
+- 只映射 V、A/V 和 AA/V 的等速硬切。BL 和 BLACK 保留空白，单独的 A、AA、A1、A2 硬切只计数。连续拍摄且首尾紧接的分刀会自动合并。声画分离剪辑需要另行试听。叠层、变速、转场、跨午夜时间码和混合帧率请先处理后再导入。
+
+库中调用 `@cc.parse_edl(edl, fps="24", reel="BOAT")`，成功时把 `list.spans` 传给 `@cc.project`。另可指定 `clip`、`source_start` 和 `record_start`。报告的 `edl` 部分记录帧率、时间零点、成片时长和各类事件数量，省略卷号与素材名。最多 5 万条事件、50 万行，每行不超过 32,768 个 UTF-16 码元。
+
 ## 在程序中使用
 
 MoonBit 项目里运行 `moon add wkang-q/cutcue`，在需要的包中导入 `"wkang-q/cutcue" @cc`。[最小示例](https://github.com/wkang-q/cutcue/tree/main/examples/retime)可以在源码目录用 `moon run examples/retime` 运行。
@@ -51,6 +65,7 @@ MoonBit 项目里运行 `moon add wkang-q/cutcue`，在需要的包中导入 `"w
 ```sh
 npm test
 node tools/cutcue.mjs --map examples/spans.json examples/source.srt --out example-result
+node tools/cutcue.mjs --edl examples/harbor.edl --fps 24 examples/source.srt --out edl-result
 node tools/cutcue.mjs original.wav edit.m4a original.srt --out audio-result
 ```
 
@@ -63,6 +78,8 @@ node tools/cutcue.mjs original.wav edit.m4a original.srt --out audio-result
 两侧匹配位置一致时，默认可以接续不超过 1 秒的短暂停顿。对单个极轻的 10 毫秒缺口，还会检查内部波形是否相关。报告的 `pauses` 列出推断区间，`matched_ms` 包含 `bridged_ms`。取消页面上的静音接续选项，或在命令行使用 `--strict`，可以只保留有直接测量依据的部分。
 
 适合原声仍在的等速硬切。原片本身有大量相同录音、极短镜头、变速、叠化、换配乐或长静音，都可能造成遗漏或错位。每个切点的首尾用词都应试听。工具无法听写、翻译或自动删去残句里的词。库和命令行限制每段音频最多 1 小时。
+
+自动化测试另用逐帧计数器生成 10 种帧率及计时组合，共 12,500 个跨整点的剪辑事件，逐个比较毫秒位置。
 
 ## 许可与制作
 

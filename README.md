@@ -36,6 +36,20 @@ Each span is a same-speed interval in integer milliseconds. Intervals use the co
 ]
 ```
 
+### Import an edit decision list
+
+Choose **Import EDL** and **Try an EDL** to run the [24 fps harbor example](https://github.com/wkang-q/cutcue/blob/main/examples/harbor.edl). Its first video event starts at 01:00:00:00. The one-second black interval stays empty, and the same final shot plays twice. Both subtitle files match the hand-made map above.
+
+To use a real cut, export a single video track as UTF-8 CMX 3600 with clip names. Choose the EDL and original SRT. Select the **timeline frame rate** explicitly, including the fractional part. No audio files are needed.
+
+- Use one frame rate throughout. Supported rates are 23.976, 24, 25, 29.97, 30, 50, 59.94 and 60. The fractional options use 24000/1001, 30000/1001 and 60000/1001. The CLI and library also accept those fractions as strings.
+- Each SRT belongs to one source. In a multi-source edit use `--reel BOAT` or `--clip "Ferry.mov"`, or both. These are exact matches. Clip names come from `* FROM CLIP NAME:`, falling back to `* SOURCE FILE:`. If several unnamed files share the same reel, split the list first. CutCue cannot distinguish them.
+- Set `--source-start 10:00:00:00` if that is the source timecode at SRT zero. The default is midnight. The first video event, including black or another reel, starts the output clock. Set `--record-start 01:00:00:00` to keep an earlier sequence start.
+- The FCM header controls drop-frame numbering at 29.97 and 59.94. Without a header, use a consistent separator in every video timecode, e.g. `00:01:00;02` for 29.97 DF. Out points are exclusive. Rounding record boundaries relative to a single origin avoids cumulative drift. At fractional-millisecond cuts, source and record rounding can differ by 1 ms.
+- Only normal-speed video cuts on V, A/V or AA/V are mapped. BL and BLACK reserve gaps. Separate A, AA, A1 and A2 cut rows are counted but ignored. Adjacent pieces of the same uninterrupted take are rejoined automatically. Check the audio separately for split edits. Flatten overlays, speed effects and transitions before export. Resolve midnight rollovers and mixed rates first.
+
+The library call `@cc.parse_edl(edl, fps="24", reel="BOAT")` returns `Ok(list)` or a descriptive error. Pass `list.spans` to `@cc.project`. Optional arguments are `reel`, `clip`, `source_start` and `record_start`. The `edl` section in the report contains time origins, rate, total output duration and event counts. File names and reel labels are excluded. Limits are 50,000 events, 500,000 lines and 32,768 UTF-16 units per line.
+
 ### MoonBit library
 
 Add the module with `moon add wkang-q/cutcue` in your project. In your package's `moon.pkg`, include the import below.
@@ -72,13 +86,14 @@ git clone https://github.com/wkang-q/cutcue.git
 cd cutcue
 npm test
 node tools/cutcue.mjs --map examples/spans.json examples/source.srt --out example-result
+node tools/cutcue.mjs --edl examples/harbor.edl --fps 24 examples/source.srt --out edl-result
 node tools/cutcue.mjs original.wav edit.m4a original.srt --out audio-result
 ```
 
 - `full-lines.srt` contains complete intervals only. `review-draft.srt` adds clipped lines with their original text.
 - `spans.json` is editable. Load it again with `--map`. `report.json` contains zero-based indices into the source captions and spans, unplaced rows and, in audio mode, matching evidence.
 - An empty result still writes the report and exits with status 2. Invalid input or a processing error exits with status 1.
-- `npm run site` rebuilds `dist/CutCue.html`. `npm test` checks the library, builds the page and tests its worker, review logic, CLI and alignment. The seeded tests compare 300 timelines with a separate millisecond-by-millisecond implementation and try 24 noisy edits with known cuts.
+- `npm run site` rebuilds `dist/CutCue.html`. `npm test` checks the library, builds the page and tests its worker, review logic, CLI and alignment. The seeded tests compare 300 timelines with a separate millisecond-by-millisecond implementation and try 24 noisy edits with known cuts. A separate timecode counter walks 12,500 generated edits across hour boundaries under ten rate and numbering combinations.
 
 ### What the evidence means
 
