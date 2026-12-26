@@ -1,0 +1,12 @@
+{
+  "name": "cutcue-local-tools",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "moon build --target js --release",
+    "test": "moon check --deny-warn && moon test && moon test --target js && npm run build && node --test tests/cli.test.mjs",
+    "demo": "node tools/cutcue.mjs --map examples/spans.json examples/source.srt --out _build/example"
+  }
+}
