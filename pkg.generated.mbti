@@ -1,0 +1,44 @@
+// Generated file, DON'T EDIT IT
+package "wkang-q/cutcue"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn project(Array[Cue], Array[Span]) -> Result[Report, String]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+pub(all) struct Cue {
+  start_ms : Int32
+  end_ms : Int32
+  text : String
+}
+
+#derive(Eq, @json.ToJson)
+pub struct Placement {
+  cue : Cue
+  source_index : Int32
+  span_index : Int32
+  trimmed : Bool
+}
+
+#derive(Eq, @json.ToJson)
+pub struct Report {
+  rows : Array[Placement]
+  unplaced : Array[Int32]
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Span {
+  source_ms : Int32
+  output_ms : Int32
+  length_ms : Int32
+}
+
+// Type aliases
+
+// Traits
