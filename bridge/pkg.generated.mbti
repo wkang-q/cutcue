@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "wkang-q/cutcue/bridge"
+
+// Values
+pub fn conform(Bytes, Bytes, String, Bool) -> String
+
+pub fn remap(String, String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

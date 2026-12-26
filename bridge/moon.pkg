@@ -1,0 +1,6 @@
+import {
+  "wkang-q/cutcue" @cc,
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "foreign_library")
